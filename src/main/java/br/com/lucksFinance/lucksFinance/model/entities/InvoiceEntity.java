@@ -26,10 +26,11 @@ public class InvoiceEntity {
     private Integer numberInstallments;
 
     @NotNull
-    private Boolean fixedInvoid;
+    private Boolean fixedInvoice;
 
     @NotNull
     private Boolean isPaid;
+
 
     @ManyToOne
     @JoinColumn(name = "user_id")
@@ -37,6 +38,22 @@ public class InvoiceEntity {
 
     public Integer getId() {
         return this.id;
+    }
+
+    public UserEntity getUser() {
+        return user;
+    }
+
+    public void setUser(UserEntity user) {
+        this.user = user;
+    }
+
+    public Boolean getPaid() {
+        return isPaid;
+    }
+
+    public void setPaid(Boolean paid) {
+        isPaid = paid;
     }
 
     public void setId(Integer id) {
@@ -75,12 +92,12 @@ public class InvoiceEntity {
         this.numberInstallments = numberInstallments;
     }
 
-    public Boolean getFixedInvoid() {
-        return this.fixedInvoid;
+    public Boolean getFixedInvoice() {
+        return this.fixedInvoice;
     }
 
-    public void setFixedInvoid(Boolean fixedInvoid) {
-        this.fixedInvoid = fixedInvoid;
+    public void setFixedInvoice(Boolean fixedInvoice) {
+        this.fixedInvoice = fixedInvoice;
     }
 
     public Boolean getIsPaid() {

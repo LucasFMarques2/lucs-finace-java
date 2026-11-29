@@ -43,13 +43,13 @@ public class TokenService {
             Algorithm algorithm = Algorithm.HMAC256(secret);
 
             return JWT.require(algorithm)
-                    .withIssuer("lucks-fiance")
+                    .withIssuer("lucks-finance")
                     .build()
                     .verify(token)
                     .getSubject();
 
-        }catch (JWTVerificationException e){
-            return "";
+        } catch (JWTVerificationException exception) {
+            return null;
         }
     }
 
