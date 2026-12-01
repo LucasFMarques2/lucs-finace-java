@@ -40,8 +40,6 @@ Todas exigem o header `Authorization: Bearer <token>`, menos login e cadastro.
 
 Datas usam o formato `dd/MM/yyyy`.
 
-Para mais informações acesse: http://localhost:8080/swagger-ui.html
-
 ## Testes
 
 ```bash
