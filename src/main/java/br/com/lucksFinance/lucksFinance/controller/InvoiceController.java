@@ -5,15 +5,12 @@ import br.com.lucksFinance.lucksFinance.model.dtos.inoivceDTO.InvoicePatchDTO;
 import br.com.lucksFinance.lucksFinance.model.dtos.inoivceDTO.InvoiceRequestDTO;
 import br.com.lucksFinance.lucksFinance.model.dtos.inoivceDTO.InvoiceResponseDTO;
 import br.com.lucksFinance.lucksFinance.model.dtos.messageDTO.MessageResponseDTO;
-import br.com.lucksFinance.lucksFinance.model.entities.UserEntity;
-import br.com.lucksFinance.lucksFinance.model.repo.InvoiceRepository;
 import br.com.lucksFinance.lucksFinance.service.InvoiceService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.function.EntityResponse;
 
 import java.util.List;
 
@@ -39,8 +36,8 @@ public class InvoiceController {
     }
 
     @PostMapping
-    public ResponseEntity<InvoiceResponseDTO> newInovice(@RequestBody @Valid InvoiceRequestDTO dto, @AuthenticationPrincipal UserDetailsImp user){
-        InvoiceResponseDTO newInvoice = invoiceService.newInvoice(dto, user.getId());
+    public ResponseEntity<InvoiceResponseDTO> postInovice(@RequestBody @Valid InvoiceRequestDTO dto, @AuthenticationPrincipal UserDetailsImp user){
+        InvoiceResponseDTO newInvoice = invoiceService.postInvoice(dto, user.getId());
         return ResponseEntity.ok(newInvoice);
     }
 
@@ -48,7 +45,7 @@ public class InvoiceController {
     public ResponseEntity<InvoiceResponseDTO> updateInvoice(@RequestBody @Valid InvoiceRequestDTO dto,
                                                             @PathVariable Integer id,
                                                             @AuthenticationPrincipal UserDetailsImp user ){
-        InvoiceResponseDTO updateInvoice = invoiceService.updateInvoice(id, dto, user.getId())        ;
+        InvoiceResponseDTO updateInvoice = invoiceService.putInvoice(id, dto, user.getId())        ;
 
         return  ResponseEntity.ok(updateInvoice);
     }

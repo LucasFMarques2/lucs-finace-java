@@ -37,7 +37,7 @@ public class InvoiceService {
                 .orElseThrow(() -> new EntityNotFoundException("Fatura não encontrada"));
     }
 
-    public InvoiceResponseDTO newInvoice(InvoiceRequestDTO data, Integer userId){
+    public InvoiceResponseDTO postInvoice(InvoiceRequestDTO data, Integer userId){
         InvoiceEntity invoiceEntity = invoiceMapper.toEntity(data);
 
         invoiceEntity.setUser(userReposytory.findById(userId)
@@ -51,7 +51,7 @@ public class InvoiceService {
 
 
     @Transactional
-    public InvoiceResponseDTO updateInvoice(Integer id, InvoiceRequestDTO data, Integer userId){
+    public InvoiceResponseDTO putInvoice(Integer id, InvoiceRequestDTO data, Integer userId){
         InvoiceEntity invoiceEntity = invoiceRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Fatura não encontrada"));
 
