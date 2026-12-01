@@ -25,16 +25,15 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
-
-    private static final Pattern JSON_FIELD = Pattern.compile("\\[\"(\\w+)\"\\]");
+    private static final Pattern JSON_FIELD = Pattern.compile("\\[['\"](\\w+)['\"]\\]");
 
     @ExceptionHandler(BusinessException.class)
     public ProblemDetail handleBusiness(BusinessException ex) {
@@ -51,7 +50,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         log.warn("Violação de integridade: {}", ex.getMostSpecificCause().getMessage());
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Já existe um registro com esses dados.");
     }
-
     @ExceptionHandler(AuthenticationException.class)
     public ProblemDetail handleAuthentication(AuthenticationException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Email ou senha inválidos");
@@ -68,7 +66,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR,
                 "Erro interno. Tente novamente em instantes.");
     }
-
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
                                                                   HttpHeaders headers,
@@ -82,14 +79,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         body.setProperty("errors", errors);
         return ResponseEntity.badRequest().body(body);
     }
-
     @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException ex,
                                                                   HttpHeaders headers,
                                                                   HttpStatusCode status,
                                                                   WebRequest request) {
         String message = String.valueOf(ex.getMessage());
-        String field = lastJsonField(message);
+        String field = jsonField(ex, message);
 
         String detail;
         if (message.contains("LocalDate")) {
@@ -107,7 +103,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         }
         return ResponseEntity.badRequest().body(body);
     }
-
     @Override
     protected ResponseEntity<Object> handleTypeMismatch(TypeMismatchException ex,
                                                         HttpHeaders headers,
@@ -156,6 +151,37 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         String detail = "Rota não encontrada: /" + ex.getResourcePath();
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, detail));
+    }
+
+    private static String jsonField(HttpMessageNotReadableException ex, String message) {
+        for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+            String field = fieldFromJacksonPath(cause);
+            if (field != null) {
+                return field;
+            }
+        }
+        return lastJsonField(message);
+    }
+
+    private static String fieldFromJacksonPath(Throwable throwable) {
+        try {
+            Object path = throwable.getClass().getMethod("getPath").invoke(throwable);
+            if (!(path instanceof List<?> references) || references.isEmpty()) {
+                return null;
+            }
+            Object last = references.get(references.size() - 1);
+            for (String getter : List.of("getPropertyName", "getFieldName")) {
+                try {
+                    Object name = last.getClass().getMethod(getter).invoke(last);
+                    if (name instanceof String field && !field.isBlank()) {
+                        return field;
+                    }
+                } catch (ReflectiveOperationException ignored) {
+                }
+            }
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+        }
+        return null;
     }
 
     private static String lastJsonField(String message) {
