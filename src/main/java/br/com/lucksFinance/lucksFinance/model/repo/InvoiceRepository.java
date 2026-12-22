@@ -10,7 +10,7 @@ import java.util.Optional;
 public interface InvoiceRepository extends JpaRepository<InvoiceEntity, Integer> {
     Optional<InvoiceEntity> findByIdAndUserId(Integer id, Integer userID);
 
-    boolean existsByNameAndUserId(String name, Integer userId);
+    boolean existsByNameAndUserIdAndDueDateBetween(String name, Integer userId, LocalDate start, LocalDate end);
     List<InvoiceEntity> findByUserId(Integer userID);
     List<InvoiceEntity> findByUserIdAndDueDateBetweenOrderByDueDateAsc(Integer userId, LocalDate start, LocalDate end);
 

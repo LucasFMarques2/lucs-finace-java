@@ -12,6 +12,7 @@ import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
+import java.time.YearMonth;
 import java.util.List;
 
 @Service
@@ -43,8 +44,11 @@ public class InvoiceService {
         invoiceEntity.setUser(userReposytory.findById(userId)
                 .orElseThrow(()-> new EntityNotFoundException("Usuário não encontrado")));
 
-        if (invoiceRepository.existsByNameAndUserId(data.name(), userId)) {
-            throw new BusinessException("Você já tem uma fatura com esse nome");
+        // faturas fixas repetem o nome todo mês: só não pode repetir dentro do mesmo mês
+        YearMonth month = YearMonth.from(data.dueDate());
+        if (invoiceRepository.existsByNameAndUserIdAndDueDateBetween(
+                data.name(), userId, month.atDay(1), month.atEndOfMonth())) {
+            throw new BusinessException("Você já tem uma fatura com esse nome neste mês");
         }
         return invoiceMapper.toResponse(invoiceRepository.save(invoiceEntity));
     }
@@ -52,11 +56,8 @@ public class InvoiceService {
 
     @Transactional
     public InvoiceResponseDTO putInvoice(Integer id, InvoiceRequestDTO data, Integer userId){
-        InvoiceEntity invoiceEntity = invoiceRepository.findById(id)
+        InvoiceEntity invoiceEntity = invoiceRepository.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new EntityNotFoundException("Fatura não encontrada"));
-
-        invoiceEntity.setUser(userReposytory.findById(userId)
-                .orElseThrow(() -> new EntityNotFoundException("Usuário não encontrado")));
 
         invoiceMapper.updateInvoice(data, invoiceEntity);
 
@@ -66,11 +67,8 @@ public class InvoiceService {
 
     @Transactional
     public InvoiceResponseDTO patchInvoice(Integer id, InvoicePatchDTO data, Integer userId){
-        InvoiceEntity invoiceEntity = invoiceRepository.findById(id)
+        InvoiceEntity invoiceEntity = invoiceRepository.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new EntityNotFoundException("Fatura não encontrada"));
-
-        invoiceEntity.setUser(userReposytory.findById(userId)
-                .orElseThrow(() -> new EntityNotFoundException("Usuário não encontrado")));
 
         invoiceMapper.patchInvoice(data, invoiceEntity);
 
