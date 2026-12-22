@@ -27,7 +27,7 @@ A API fica em `http://localhost:8080` e a documentação em `http://localhost:80
 
 ## Rotas
 
-Todas exigem o header `Authorization: Bearer <token>`, menos login e cadastro.
+Todas exigem o header `Authorization: Bearer <token>`, menos login, cadastro e `GET /ligar`.
 
 | Recurso | Rotas |
 |---|---|
@@ -49,3 +49,7 @@ Datas usam o formato `dd/MM/yyyy`.
 ## Deploy
 
 O projeto tem um `Dockerfile` pronto para o Render. O passo a passo está no `DEPLOY.md` do frontend.
+
+O Render grátis desliga o servidor após 15 minutos sem requisições. Para evitar isso, a função `ligar`
+(`infra/keepAlive/KeepAliveService.java`) chama `GET /ligar` pelo endereço público a cada 10 minutos.
+Para mudar o intervalo, defina `KEEP_ALIVE_INTERVAL` no Render (ex.: `12m`).
