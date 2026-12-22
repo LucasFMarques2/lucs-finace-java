@@ -14,6 +14,7 @@ public record PeriodResponseDTO(
         Integer month,
         Integer startDay,
         Integer endDay,
+        Boolean fixed,
         LocalDate startDate,
         LocalDate endDate,
         FinancialSummaryDTO summary,

@@ -53,8 +53,10 @@ public class PeriodController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deletePeriod(@PathVariable Integer id,
+                                             @RequestParam(required = false) Integer ano,
+                                             @RequestParam(required = false) Integer mes,
                                              @AuthenticationPrincipal UserDetailsImp user) {
-        periodService.deletePeriod(id, user.getId());
+        periodService.deletePeriod(id, ano, mes, user.getId());
         return ResponseEntity.noContent().build();
     }
 }

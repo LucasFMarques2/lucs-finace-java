@@ -68,7 +68,7 @@ class PeriodServiceTest {
         @Test
         @DisplayName("dia inicial maior que o final é recusado")
         void startAfterEnd() {
-            PeriodRequestDTO dto = new PeriodRequestDTO(2026, 11, 20, 5);
+            PeriodRequestDTO dto = new PeriodRequestDTO(2026, 11, 20, 5, null);
 
             assertThatThrownBy(() -> periodService.newPeriod(dto, USER_ID))
                     .isInstanceOf(BusinessException.class)
@@ -80,7 +80,7 @@ class PeriodServiceTest {
         @Test
         @DisplayName("dia que não existe no mês é recusado (31 de novembro)")
         void dayOutsideMonth() {
-            PeriodRequestDTO dto = new PeriodRequestDTO(2026, 11, 1, 31);
+            PeriodRequestDTO dto = new PeriodRequestDTO(2026, 11, 1, 31, null);
 
             assertThatThrownBy(() -> periodService.newPeriod(dto, USER_ID))
                     .isInstanceOf(BusinessException.class)
@@ -92,7 +92,7 @@ class PeriodServiceTest {
         @Test
         @DisplayName("fevereiro de 2027 só tem 28 dias")
         void february() {
-            PeriodRequestDTO dto = new PeriodRequestDTO(2027, 2, 1, 29);
+            PeriodRequestDTO dto = new PeriodRequestDTO(2027, 2, 1, 29, null);
 
             assertThatThrownBy(() -> periodService.newPeriod(dto, USER_ID))
                     .isInstanceOf(BusinessException.class)
@@ -102,8 +102,8 @@ class PeriodServiceTest {
         @Test
         @DisplayName("período que se sobrepõe a outro é recusado")
         void overlap() {
-            PeriodRequestDTO dto = new PeriodRequestDTO(2026, 11, 10, 16);
-            when(periodRepository.existsOverlap(USER_ID, 2026, 11, 10, 16, 0)).thenReturn(true);
+            PeriodRequestDTO dto = new PeriodRequestDTO(2026, 11, 10, 16, null);
+            when(periodRepository.findByUserId(USER_ID)).thenReturn(List.of(period(1, 2026, 11, 1, 12)));
 
             assertThatThrownBy(() -> periodService.newPeriod(dto, USER_ID))
                     .isInstanceOf(BusinessException.class)
@@ -116,13 +116,12 @@ class PeriodServiceTest {
     @Test
     @DisplayName("cria o período, liga ao usuário e devolve as faturas e pagamentos do intervalo")
     void createsPeriod() {
-        PeriodRequestDTO dto = new PeriodRequestDTO(2026, 11, 2, 13);
+        PeriodRequestDTO dto = new PeriodRequestDTO(2026, 11, 2, 13, null);
         PeriodEntity entity = period(null, 2026, 11, 2, 13);
         UserEntity user = TestData.user(USER_ID);
         LocalDate start = LocalDate.of(2026, 11, 2);
         LocalDate end = LocalDate.of(2026, 11, 13);
 
-        when(periodRepository.existsOverlap(USER_ID, 2026, 11, 2, 13, 0)).thenReturn(false);
         when(periodMapper.toEntity(dto)).thenReturn(entity);
         when(userReposytory.getReferenceById(USER_ID)).thenReturn(user);
         when(periodRepository.save(entity)).thenAnswer(call -> {
@@ -155,8 +154,7 @@ class PeriodServiceTest {
         LocalDate monthStart = LocalDate.of(2026, 11, 1);
         LocalDate monthEnd = LocalDate.of(2026, 11, 30);
 
-        when(periodRepository.findByUserIdAndReferenceYearAndReferenceMonthOrderByStartDayAsc(USER_ID, 2026, 11))
-                .thenReturn(List.of(first, second));
+        when(periodRepository.findByUserId(USER_ID)).thenReturn(List.of(second, first, period(3, 2026, 12, 1, 31)));
         when(invoiceRepository.findByUserIdAndDueDateBetweenOrderByDueDateAsc(USER_ID, monthStart, monthEnd)).thenReturn(List.of(
                 invoice("Internet", "100.00", LocalDate.of(2026, 11, 6), false),
                 invoice("Cartão", "50.00", LocalDate.of(2026, 11, 20), true)
@@ -183,8 +181,7 @@ class PeriodServiceTest {
     @Test
     @DisplayName("mês sem períodos não consulta faturas nem pagamentos")
     void noPeriodsNoQueries() {
-        when(periodRepository.findByUserIdAndReferenceYearAndReferenceMonthOrderByStartDayAsc(USER_ID, 2026, 11))
-                .thenReturn(List.of());
+        when(periodRepository.findByUserId(USER_ID)).thenReturn(List.of());
 
         assertThat(periodService.getPeriodsOfMonth(2026, 11, USER_ID)).isEmpty();
         verifyNoInteractions(invoiceRepository, balanceRepository);
@@ -194,14 +191,13 @@ class PeriodServiceTest {
     @DisplayName("ao editar, o próprio período não conta como sobreposição")
     void updateIgnoresItself() {
         PeriodEntity entity = period(5, 2026, 11, 1, 14);
-        PeriodRequestDTO dto = new PeriodRequestDTO(2026, 11, 1, 10);
+        PeriodRequestDTO dto = new PeriodRequestDTO(2026, 11, 1, 10, null);
 
         when(periodRepository.findByIdAndUserId(5, USER_ID)).thenReturn(Optional.of(entity));
-        when(periodRepository.existsOverlap(USER_ID, 2026, 11, 1, 10, 5)).thenReturn(false);
+        when(periodRepository.findByUserId(USER_ID)).thenReturn(List.of(entity));
 
         periodService.putPeriod(5, dto, USER_ID);
 
-        verify(periodRepository).existsOverlap(USER_ID, 2026, 11, 1, 10, 5);
         verify(periodMapper).updatePeriod(dto, entity);
     }
 
@@ -221,9 +217,111 @@ class PeriodServiceTest {
         PeriodEntity entity = period(5, 2026, 11, 1, 14);
         when(periodRepository.findByIdAndUserId(5, USER_ID)).thenReturn(Optional.of(entity));
 
-        periodService.deletePeriod(5, USER_ID);
+        periodService.deletePeriod(5, 2026, 11, USER_ID);
 
         verify(periodRepository).delete(entity);
         verifyNoInteractions(invoiceRepository, balanceRepository);
+    }
+
+    @Nested
+    @DisplayName("período fixo")
+    class Fixed {
+
+        private PeriodEntity fixed(Integer id, int year, int month, int startDay, int endDay) {
+            PeriodEntity entity = period(id, year, month, startDay, endDay);
+            entity.setFixed(true);
+            return entity;
+        }
+
+        private List<PeriodResponseDTO> month(int year, int month, PeriodEntity... all) {
+            when(periodRepository.findByUserId(USER_ID)).thenReturn(List.of(all));
+            return periodService.getPeriodsOfMonth(year, month, USER_ID);
+        }
+
+        @Test
+        @DisplayName("aparece nos meses seguintes e termina no último dia de cada mês")
+        void repeats() {
+            PeriodResponseDTO february = month(2027, 2, fixed(1, 2026, 12, 20, 31)).get(0);
+
+            assertThat(february.fixed()).isTrue();
+            assertThat(february.month()).isEqualTo(2);
+            assertThat(february.startDay()).isEqualTo(20);
+            assertThat(february.endDay()).isEqualTo(28);
+        }
+
+        @Test
+        @DisplayName("não aparece antes do mês em que começa nem depois de parar")
+        void respectsLimits() {
+            PeriodEntity entity = fixed(1, 2027, 1, 1, 19);
+            entity.setRepeatUntil(LocalDate.of(2027, 3, 1));
+
+            assertThat(month(2026, 12, entity)).isEmpty();
+            assertThat(month(2027, 3, entity)).hasSize(1);
+            assertThat(month(2027, 4, entity)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("o período próprio do mês vale no lugar do fixo")
+        void ownPeriodWins() {
+            List<PeriodResponseDTO> periods = month(2027, 2, fixed(1, 2027, 1, 1, 19), period(2, 2027, 2, 1, 10));
+
+            assertThat(periods).extracting(PeriodResponseDTO::id).containsExactly(2);
+        }
+
+        @Test
+        @DisplayName("editar num mês seguinte preserva os meses anteriores")
+        void editKeepsPreviousMonths() {
+            PeriodEntity entity = fixed(1, 2027, 1, 1, 19);
+            PeriodRequestDTO dto = new PeriodRequestDTO(2027, 3, 1, 14, true);
+            PeriodEntity next = period(null, 2027, 3, 1, 14);
+            when(periodRepository.findByIdAndUserId(1, USER_ID)).thenReturn(Optional.of(entity));
+            when(periodRepository.findByUserId(USER_ID)).thenReturn(List.of(entity));
+            when(periodMapper.toEntity(dto)).thenReturn(next);
+            when(periodRepository.save(next)).thenReturn(next);
+
+            periodService.putPeriod(1, dto, USER_ID);
+
+            assertThat(entity.getEndDay()).isEqualTo(19);
+            assertThat(entity.getRepeatUntil()).isEqualTo(LocalDate.of(2027, 2, 1));
+            assertThat(next.isFixed()).isTrue();
+            assertThat(next.getRepeatUntil()).isNull();
+        }
+
+        @Test
+        @DisplayName("excluir num mês seguinte só para a repetição")
+        void deleteStopsRepetition() {
+            PeriodEntity entity = fixed(1, 2027, 1, 1, 19);
+            when(periodRepository.findByIdAndUserId(1, USER_ID)).thenReturn(Optional.of(entity));
+
+            periodService.deletePeriod(1, 2027, 3, USER_ID);
+
+            assertThat(entity.getRepeatUntil()).isEqualTo(LocalDate.of(2027, 2, 1));
+            verify(periodRepository, never()).delete(any());
+        }
+
+        @Test
+        @DisplayName("ao tornar fixo, os períodos iguais dos próximos meses são unificados")
+        void absorbsEqualPeriods() {
+            PeriodEntity january = period(1, 2027, 1, 20, 31);
+            PeriodEntity february = period(2, 2027, 2, 20, 28);
+            PeriodEntity march = period(3, 2027, 3, 20, 25);
+            when(periodRepository.findByIdAndUserId(1, USER_ID)).thenReturn(Optional.of(january));
+            when(periodRepository.findByUserId(USER_ID)).thenReturn(List.of(january, february, march));
+
+            periodService.putPeriod(1, new PeriodRequestDTO(2027, 1, 20, 31, true), USER_ID);
+
+            assertThat(january.isFixed()).isTrue();
+            verify(periodRepository).deleteAll(List.of(february));
+        }
+
+        @Test
+        @DisplayName("não pode se sobrepor a um fixo que começa depois")
+        void overlapsLaterFixed() {
+            when(periodRepository.findByUserId(USER_ID)).thenReturn(List.of(fixed(1, 2027, 6, 10, 20)));
+
+            assertThatThrownBy(() -> periodService.newPeriod(new PeriodRequestDTO(2027, 1, 1, 15, true), USER_ID))
+                    .isInstanceOf(BusinessException.class)
+                    .hasMessageContaining("06/2027");
+        }
     }
 }

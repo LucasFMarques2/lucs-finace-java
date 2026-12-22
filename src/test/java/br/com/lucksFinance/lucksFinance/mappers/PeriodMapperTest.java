@@ -21,7 +21,7 @@ class PeriodMapperTest {
     @Test
     @DisplayName("year e month do DTO viram referenceYear e referenceMonth")
     void mapsYearAndMonth() {
-        PeriodEntity entity = mapper.toEntity(new PeriodRequestDTO(2026, 12, 2, 13));
+        PeriodEntity entity = mapper.toEntity(new PeriodRequestDTO(2026, 12, 2, 13, null));
 
         assertThat(entity.getId()).isNull();
         assertThat(entity.getUser()).isNull();
@@ -38,7 +38,7 @@ class PeriodMapperTest {
         PeriodEntity entity = TestData.period(5, 2026, 12, 2, 13);
         entity.setUser(user);
 
-        mapper.updatePeriod(new PeriodRequestDTO(2026, 12, 14, 20), entity);
+        mapper.updatePeriod(new PeriodRequestDTO(2026, 12, 14, 20, null), entity);
 
         assertThat(entity.getId()).isEqualTo(5);
         assertThat(entity.getUser()).isSameAs(user);

@@ -23,6 +23,9 @@ public record PeriodRequestDTO(
         @NotNull(message = "O dia final é obrigatório")
         @Min(value = 1, message = "O dia final deve ser entre 1 e 31")
         @Max(value = 31, message = "O dia final deve ser entre 1 e 31")
-        Integer endDay
+        Integer endDay,
+
+        // true: o período se repete nos próximos meses
+        Boolean fixed
 ) {
 }

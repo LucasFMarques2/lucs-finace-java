@@ -40,6 +40,9 @@ Todas exigem o header `Authorization: Bearer <token>`, menos login, cadastro e `
 
 Datas usam o formato `dd/MM/yyyy`.
 
+**Período fixo:** com `"fixed": true`, o período se repete nos próximos meses. `PUT` e `DELETE /periodos/{id}?ano=2027&mes=3`
+valem do mês informado em diante; os meses anteriores não mudam.
+
 ## Testes
 
 ```bash

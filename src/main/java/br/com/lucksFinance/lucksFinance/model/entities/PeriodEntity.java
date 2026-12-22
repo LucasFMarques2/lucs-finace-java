@@ -3,6 +3,8 @@ package br.com.lucksFinance.lucksFinance.model.entities;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 
+import java.time.LocalDate;
+
 @Entity
 @Table(name = "tbl_period")
 public class PeriodEntity {
@@ -22,6 +24,13 @@ public class PeriodEntity {
 
     @NotNull
     private Integer endDay;
+
+    // aceita nulo por causa dos periodos criados antes desta coluna existir
+    @Column(name = "is_fixed")
+    private Boolean fixed;
+
+    // ultimo mes em que o periodo fixo aparece (dia 1); nulo = sem fim
+    private LocalDate repeatUntil;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id")
@@ -65,6 +74,22 @@ public class PeriodEntity {
 
     public void setEndDay(Integer endDay) {
         this.endDay = endDay;
+    }
+
+    public boolean isFixed() {
+        return Boolean.TRUE.equals(fixed);
+    }
+
+    public void setFixed(boolean fixed) {
+        this.fixed = fixed;
+    }
+
+    public LocalDate getRepeatUntil() {
+        return repeatUntil;
+    }
+
+    public void setRepeatUntil(LocalDate repeatUntil) {
+        this.repeatUntil = repeatUntil;
     }
 
     public UserEntity getUser() {

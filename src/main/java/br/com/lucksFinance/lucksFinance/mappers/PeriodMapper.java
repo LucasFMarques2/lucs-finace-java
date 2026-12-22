@@ -12,12 +12,16 @@ public interface PeriodMapper {
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "user", ignore = true)
+    @Mapping(target = "fixed", ignore = true)
+    @Mapping(target = "repeatUntil", ignore = true)
     @Mapping(source = "year", target = "referenceYear")
     @Mapping(source = "month", target = "referenceMonth")
     PeriodEntity toEntity(PeriodRequestDTO dto);
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "user", ignore = true)
+    @Mapping(target = "fixed", ignore = true)
+    @Mapping(target = "repeatUntil", ignore = true)
     @Mapping(source = "year", target = "referenceYear")
     @Mapping(source = "month", target = "referenceMonth")
     void updatePeriod(PeriodRequestDTO dto, @MappingTarget PeriodEntity periodEntity);
