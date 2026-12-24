@@ -1,6 +1,7 @@
 package br.com.lucksFinance.lucksFinance.service;
 
 import br.com.lucksFinance.lucksFinance.infra.exception.BusinessException;
+import br.com.lucksFinance.lucksFinance.infra.security.PasswordRules;
 import br.com.lucksFinance.lucksFinance.infra.security.TokenService;
 import br.com.lucksFinance.lucksFinance.infra.security.UserDetailsImp;
 import br.com.lucksFinance.lucksFinance.mappers.UserMapper;
@@ -64,6 +65,7 @@ public class UserService {
 
     @Transactional
     public void changePassword(ChangePasswordDTO data, Integer userId) {
+        PasswordRules.validateLength(data.newPassword());
         UserEntity user = findUser(userId);
 
         if (!passwordEncoder.matches(data.currentPassword(), user.getUserPassoword())) {

@@ -30,7 +30,7 @@ public class SecurityProblemHandler implements AuthenticationEntryPoint, AccessD
         write(request, response, HttpStatus.FORBIDDEN, "Você não tem permissão para acessar este recurso.");
     }
 
-    private void write(HttpServletRequest request, HttpServletResponse response,
+    void write(HttpServletRequest request, HttpServletResponse response,
                        HttpStatus status, String detail) throws IOException {
         response.setStatus(status.value());
         response.setContentType("application/problem+json;charset=UTF-8");

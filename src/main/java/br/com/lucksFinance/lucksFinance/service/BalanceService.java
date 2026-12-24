@@ -1,5 +1,6 @@
 package br.com.lucksFinance.lucksFinance.service;
 
+import br.com.lucksFinance.lucksFinance.infra.exception.BusinessException;
 import br.com.lucksFinance.lucksFinance.mappers.BalanceMapper;
 import br.com.lucksFinance.lucksFinance.model.dtos.BalanceDTO.BalancePatchDTO;
 import br.com.lucksFinance.lucksFinance.model.dtos.BalanceDTO.BalanceRequestDTO;
@@ -15,6 +16,9 @@ import java.util.List;
 
 @Service
 public class BalanceService {
+
+    /** Uma conta só não pode encher o banco gratuito. */
+    private static final int MAX_BALANCES = 3000;
 
     private final BalanceRepository balanceRepository;
     private final BalanceMapper balanceMapper;
@@ -37,6 +41,9 @@ public class BalanceService {
     }
 
     public BalanceResponseDTO postBalance(BalanceRequestDTO data, Integer userId){
+        if (balanceRepository.countByUserId(userId) >= MAX_BALANCES) {
+            throw new BusinessException("Você atingiu o limite de " + MAX_BALANCES + " pagamentos");
+        }
         BalanceEntity balanceEntity = balanceMapper.toEntity(data);
 
         balanceEntity.setUser(userReposytory.findById(userId)

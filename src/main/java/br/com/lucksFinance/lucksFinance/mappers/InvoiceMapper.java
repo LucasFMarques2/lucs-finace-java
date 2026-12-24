@@ -17,6 +17,8 @@ public interface InvoiceMapper {
 
     InvoiceResponseDTO toResponse(InvoiceEntity entity);
 
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "user", ignore = true)
     void updateInvoice(InvoiceRequestDTO dto, @MappingTarget InvoiceEntity invoiceEntity);
 
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)

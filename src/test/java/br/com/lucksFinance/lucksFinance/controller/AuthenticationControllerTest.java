@@ -1,6 +1,8 @@
 package br.com.lucksFinance.lucksFinance.controller;
 
 import br.com.lucksFinance.lucksFinance.infra.exception.BusinessException;
+import br.com.lucksFinance.lucksFinance.infra.exception.TooManyAttemptsException;
+import br.com.lucksFinance.lucksFinance.infra.security.RateLimiter;
 import br.com.lucksFinance.lucksFinance.infra.security.TokenService;
 import br.com.lucksFinance.lucksFinance.infra.security.UserDetailsImp;
 import br.com.lucksFinance.lucksFinance.model.dtos.authDTO.AuthenticationDTO;
@@ -42,6 +44,8 @@ class AuthenticationControllerTest {
     private PasswordEncoder passwordEncoder;
     @Mock
     private TokenService tokenService;
+    @Mock
+    private RateLimiter rateLimiter;
 
     @InjectMocks
     private AuthenticationController controller;
@@ -94,5 +98,18 @@ class AuthenticationControllerTest {
 
         assertThatThrownBy(() -> controller.login(new AuthenticationDTO("lucas@gmail.com", "errada")))
                 .isInstanceOf(BadCredentialsException.class);
+
+        verify(rateLimiter).record(any(), any());
+    }
+
+    @Test
+    @DisplayName("depois de muitas senhas erradas, nem tenta autenticar")
+    void blockedEmail() {
+        when(rateLimiter.isBlocked("falhas:lucas@gmail.com", 20)).thenReturn(true);
+
+        assertThatThrownBy(() -> controller.login(new AuthenticationDTO("Lucas@gmail.com", "12345678")))
+                .isInstanceOf(TooManyAttemptsException.class);
+
+        verify(authenticationManager, never()).authenticate(any());
     }
 }

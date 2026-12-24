@@ -26,6 +26,9 @@ import java.util.Objects;
 @Service
 public class PeriodService {
 
+    /** Uma conta só não pode encher o banco gratuito. */
+    private static final int MAX_PERIODS = 300;
+
     private final PeriodRepository periodRepository;
     private final PeriodMapper periodMapper;
     private final InvoiceRepository invoiceRepository;
@@ -55,6 +58,9 @@ public class PeriodService {
         YearMonth month = YearMonth.of(data.year(), data.month());
         boolean fixed = Boolean.TRUE.equals(data.fixed());
         List<PeriodEntity> all = periodRepository.findByUserId(userId);
+        if (all.size() >= MAX_PERIODS) {
+            throw new BusinessException("Você atingiu o limite de " + MAX_PERIODS + " períodos");
+        }
         validate(data, fixed, null, all, null);
 
         PeriodEntity period = create(data, fixed, null, userReposytory.getReferenceById(userId));

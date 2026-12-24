@@ -11,6 +11,7 @@ public record UserPatchDTO(
 
         @Pattern(regexp = ".*\\S.*", message = "Email não pode ser vazio")
         @Email(message = "Email inválido")
+        @Size(max = 254, message = "Email inválido")
         String userEmail
 ) {
 }

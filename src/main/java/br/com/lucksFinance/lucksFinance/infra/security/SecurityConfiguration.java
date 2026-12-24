@@ -14,6 +14,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
+import org.springframework.web.filter.CorsFilter;
 
 @Configuration
 @EnableWebSecurity
@@ -21,10 +23,13 @@ public class SecurityConfiguration {
 
     private SecurityFilter securityFilter;
     private final SecurityProblemHandler securityProblemHandler;
+    private final RateLimitFilter rateLimitFilter;
 
-    public SecurityConfiguration(SecurityFilter securityFilter, SecurityProblemHandler securityProblemHandler) {
+    public SecurityConfiguration(SecurityFilter securityFilter, SecurityProblemHandler securityProblemHandler,
+                                 RateLimitFilter rateLimitFilter) {
         this.securityFilter = securityFilter;
         this.securityProblemHandler = securityProblemHandler;
+        this.rateLimitFilter = rateLimitFilter;
     }
 
     @Bean
@@ -32,6 +37,12 @@ public class SecurityConfiguration {
         return httpSecurity
                 .cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
+                // as aspas internas ('self') fazem parte da regra; o resto atende ao Swagger em desenvolvimento
+                .headers(headers -> headers
+                        .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; style-src 'self' 'unsafe-inline'; "
+                                + "img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"))
+                        .referrerPolicy(referrer -> referrer.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
+                )
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(securityProblemHandler)
@@ -45,6 +56,8 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, "/auth/registro").permitAll()
                         .anyRequest().authenticated()
                 )
+                // depois do CORS, para o navegador conseguir ler a resposta 429
+                .addFilterAfter(rateLimitFilter, CorsFilter.class)
                 .addFilterBefore(securityFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
     }

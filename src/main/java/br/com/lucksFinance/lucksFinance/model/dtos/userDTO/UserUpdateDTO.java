@@ -11,6 +11,7 @@ public record UserUpdateDTO(
 
         @NotBlank(message = "Email é obrigatório")
         @Email(message = "Email inválido")
+        @Size(max = 254, message = "Email inválido")
         String userEmail
 ) {
 }

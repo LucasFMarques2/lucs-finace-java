@@ -18,6 +18,9 @@ import java.util.List;
 @Service
 public class InvoiceService {
 
+    /** Uma conta só não pode encher o banco gratuito. */
+    private static final int MAX_INVOICES = 3000;
+
     private final InvoiceRepository invoiceRepository;
     private final InvoiceMapper invoiceMapper;
     private final UserReposytory userReposytory;
@@ -39,6 +42,9 @@ public class InvoiceService {
     }
 
     public InvoiceResponseDTO postInvoice(InvoiceRequestDTO data, Integer userId){
+        if (invoiceRepository.countByUserId(userId) >= MAX_INVOICES) {
+            throw new BusinessException("Você atingiu o limite de " + MAX_INVOICES + " faturas");
+        }
         InvoiceEntity invoiceEntity = invoiceMapper.toEntity(data);
 
         invoiceEntity.setUser(userReposytory.findById(userId)

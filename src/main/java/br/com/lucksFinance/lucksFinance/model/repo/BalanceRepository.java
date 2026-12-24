@@ -12,6 +12,7 @@ public interface BalanceRepository extends JpaRepository<BalanceEntity, Integer>
 
     Optional<BalanceEntity> findByIdAndUserId(Integer id, Integer userId);
 
+    long countByUserId(Integer userId);
     List<BalanceEntity> findByUserId(Integer userId);
 
     List<BalanceEntity> findByUserIdAndDayOfPaymentBetweenOrderByDayOfPaymentAsc(Integer userId, LocalDate start, LocalDate end);
